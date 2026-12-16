@@ -4,10 +4,30 @@ services:
     container_name: cenacle-dashboard
     env_file: .env
     ports:
-      - "${APP_PORT:-3000}:3000"
+      # Accessible seulement depuis la machine elle-même : en production, le public passe par Traefik en HTTPS
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
     volumes:
       - cenacle-data:/app/data
     restart: unless-stopped
+    # Routage HTTPS par le Traefik déjà présent sur le VPS (sans effet en local)
+    labels:
+      - "traefik.enable=true"
+
+      - "traefik.http.routers.cenacle.rule=Host(`vigiledegloire.online`) || Host(`www.vigiledegloire.online`)"
+      - "traefik.http.routers.cenacle.entrypoints=web"
+
+      - "traefik.http.routers.cenacle-secure.rule=Host(`vigiledegloire.online`) || Host(`www.vigiledegloire.online`)"
+      - "traefik.http.routers.cenacle-secure.entrypoints=websecure"
+      - "traefik.http.routers.cenacle-secure.tls=true"
+      - "traefik.http.routers.cenacle-secure.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.cenacle-secure.middlewares=cenacle-www"
+
+      - "traefik.http.services.cenacle.loadbalancer.server.port=3000"
+
+      # www.vigiledegloire.online redirige vers vigiledegloire.online
+      - "traefik.http.middlewares.cenacle-www.redirectregex.regex=^https?://www\\.vigiledegloire\\.online/(.*)"
+      - "traefik.http.middlewares.cenacle-www.redirectregex.replacement=https://vigiledegloire.online/$${1}"
+      - "traefik.http.middlewares.cenacle-www.redirectregex.permanent=true"
 
 volumes:
   cenacle-data:

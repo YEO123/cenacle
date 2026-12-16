@@ -26,3 +26,16 @@ Puis ouvrir http://localhost:3000 (port modifiable avec `APP_PORT` dans `.env`).
 npm install
 node --env-file=.env server.js
 ```
+
+## Mise en production (VPS)
+
+Le domaine `vigiledegloire.online` doit pointer vers l'IP du VPS (enregistrement A). Le HTTPS est géré par le Traefik déjà installé sur le VPS, grâce aux labels du `docker-compose.yml`.
+
+Dans le `.env` du VPS :
+
+```
+PUBLIC_URL=https://vigiledegloire.online
+TRUST_PROXY=1
+```
+
+Puis `docker compose up -d --build`. Traefik obtient le certificat HTTPS Let's Encrypt au premier accès.
