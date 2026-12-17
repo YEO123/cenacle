@@ -149,10 +149,52 @@ async function load() {
   renderTable();
 }
 
+function chargerImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+// Pose le logo au centre du QR code, sur un carré blanc arrondi.
+async function qrAvecLogo(qrSrc) {
+  const [qr, logo] = await Promise.all([chargerImage(qrSrc), chargerImage('/logo.png')]);
+  const size = qr.naturalWidth;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(qr, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+
+  const box = Math.round(size * 0.24); // carré blanc : ~6 % de la surface, bien sous la tolérance du niveau H
+  const x = (size - box) / 2;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.roundRect(x, x, box, box, box * 0.16);
+  ctx.fill();
+
+  const pad = box * 0.08;
+  const max = box - 2 * pad;
+  const ratio = logo.naturalWidth / logo.naturalHeight;
+  const w = ratio >= 1 ? max : max * ratio;
+  const h = ratio >= 1 ? max / ratio : max;
+  ctx.drawImage(logo, (size - w) / 2, (size - h) / 2, w, h);
+  return canvas.toDataURL('image/png');
+}
+
 async function loadQr() {
   const res = await fetch('/api/qr');
   if (!res.ok) return;
-  const { url, image } = await res.json();
+  const { url, image: qrSeul } = await res.json();
+  let image = qrSeul;
+  try {
+    image = await qrAvecLogo(qrSeul);
+  } catch {
+    // logo indisponible : on garde le QR code sans logo
+  }
   $('#qr').src = image;
   $('#qr').hidden = false;
   $('#qr-url').textContent = url;

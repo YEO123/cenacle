@@ -313,7 +313,8 @@ app.delete('/api/inscriptions/:id', requireApi, (req, res) => {
 
 app.get('/api/qr', requireApi, async (req, res) => {
   const url = `${PUBLIC_URL || `${req.protocol}://${req.get('host')}`}/`;
-  const image = await QRCode.toDataURL(url, { width: 800, margin: 2, errorCorrectionLevel: 'M' });
+  // Niveau H (30 % de redondance) : le logo posé au centre côté admin ne gêne pas la lecture.
+  const image = await QRCode.toDataURL(url, { width: 1000, margin: 2, errorCorrectionLevel: 'H' });
   res.json({ url, image });
 });
 
