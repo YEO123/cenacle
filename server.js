@@ -115,7 +115,7 @@ function cleanInscription(body) {
   for (const f of INSCRIPTION_FIELDS) data[f] = (body?.[f] ?? '').toString().trim();
   if (INSCRIPTION_FIELDS.some((f) => data[f].length > MAX_LENGTH)) return { error: 'Un des champs est trop long.' };
   if (!['F', 'M'].includes(data.genre)) return { error: 'Merci de choisir F ou M.' };
-  if (['nom', 'prenoms', 'adresse', 'ville', 'telephone'].some((f) => !data[f])) return { error: 'Merci de remplir tous les champs.' };
+  if (['nom', 'prenoms', 'ville', 'telephone'].some((f) => !data[f])) return { error: 'Merci de remplir tous les champs.' };
   if (!COUNTRY_CODES.includes(data.pays)) return { error: 'Pays invalide.' };
   if (data.pays === 'FR' && !/^\d{5}$/.test(data.code_postal)) return { error: 'Le code postal doit contenir 5 chiffres.' };
   if (!isValidBirthDate(data.date_naissance)) return { error: 'Date de naissance invalide.' };
@@ -281,8 +281,6 @@ const CSV_COLUMNS = [
   ['Prénoms', (r) => csvText(r.prenoms)],
   ['Date de naissance', (r) => fmtDate(r.date_naissance)],
   ['Téléphone', (r) => r.telephone],
-  ['Email', (r) => csvText(r.email)],
-  ['Adresse', (r) => csvText(r.adresse)],
   ['Code postal', (r) => csvText(r.code_postal)],
   ['Ville', (r) => csvText(r.ville)],
   ['Pays', (r) => countryNames.of(r.pays)],

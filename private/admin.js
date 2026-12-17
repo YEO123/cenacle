@@ -129,8 +129,6 @@ function renderTable() {
       <td>${m.genre ? `<span class="badge ${esc(m.genre)}">${esc(m.genre)}</span>` : '—'}</td>
       <td>${esc(fmtDate(m.date_naissance))}</td>
       <td>${esc(m.telephone) || '—'}</td>
-      <td>${esc(m.email) || '—'}</td>
-      <td>${esc(m.adresse)}</td>
       <td>${esc(m.code_postal) || '—'}</td>
       <td>${esc(m.ville)}</td>
       <td>${esc(countryNames.of(m.pays))}</td>

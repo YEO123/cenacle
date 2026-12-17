@@ -51,7 +51,7 @@ form.addEventListener('submit', async (e) => {
   e.preventDefault();
   $('#form-error').hidden = true;
   if (!form.consentement.checked) return showError('Merci de cocher la case pour pouvoir enregistrer vos données.');
-  if (!form.checkValidity()) return showError('Merci de remplir les champs marqués d\'une étoile et de vérifier votre email.');
+  if (!form.checkValidity()) return showError('Merci de remplir les champs marqués d\'une étoile.');
 
   const data = Object.fromEntries(new FormData(form));
   data.consentement = form.consentement.checked;
