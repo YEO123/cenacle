@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contacts — Cénacle</title>
+  <link rel="icon" href="/logo.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <img src="/logo.png" alt="Apostolat Missionnaire du Cénacle" class="logo">
+    <div class="brand">
+      <h1>Apostolat Missionnaire du Cénacle</h1>
+      <span class="subtitle">Contacts</span>
+    </div>
+    <nav class="nav">
+      <a href="/admin/">Inscriptions</a>
+      <a href="/admin/contacts" aria-current="page">Contacts</a>
+      <a href="/admin/messages">Messages</a>
+      <a href="/admin/membres">Membres</a>
+      <button class="btn btn-sm" id="logout">Déconnexion</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="stats">
+      <button class="stat stat-btn" data-preset="tous"><span class="stat-label">Total</span><span class="stat-value" id="s-total">0</span></button>
+      <button class="stat stat-btn" data-preset="membres"><span class="stat-label">Membres AMCP</span><span class="stat-value" id="s-membres">0</span></button>
+      <button class="stat stat-btn" data-preset="a-contacter"><span class="stat-label">À contacter</span><span class="stat-value" id="s-contacter">0</span></button>
+      <button class="stat stat-btn" data-preset="a-contacter-fr"><span class="stat-label">À contacter en France (+33)</span><span class="stat-value" id="s-contacter-fr">0</span></button>
+      <button class="stat stat-btn" data-preset="stop"><span class="stat-label">STOP reçus</span><span class="stat-value" id="s-stop">0</span></button>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Contacts</h2>
+        <div class="actions">
+          <button class="btn" id="btn-import">Importer un CSV</button>
+          <button class="btn" id="btn-export">Exporter la sélection</button>
+          <a class="btn btn-primary" id="btn-ecrire" href="/admin/messages">Écrire à cette sélection</a>
+        </div>
+      </div>
+
+      <div class="contact-filters">
+        <label>Recherche<input type="search" id="f-q" placeholder="Nom ou numéro…"></label>
+        <label>Statut
+          <select id="f-statut">
+            <option value="">Tous</option>
+            <option value="contact">À contacter</option>
+            <option value="membre">Membres AMCP</option>
+          </select>
+        </label>
+        <label>Pays (indicatif)<select id="f-pays"><option value="">Tous</option></select></label>
+        <label>STOP
+          <select id="f-stop">
+            <option value="">Tous</option>
+            <option value="non">Sans STOP</option>
+            <option value="oui">STOP reçu</option>
+          </select>
+        </label>
+        <button class="btn btn-sm" id="f-reset" type="button">Effacer les filtres</button>
+      </div>
+      <p class="selection" id="selection" role="status"></p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nom</th><th>Téléphone</th><th>Pays</th><th>Statut</th><th class="right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p class="empty" id="empty" hidden>Aucun contact ne correspond à ces filtres.</p>
+      </div>
+      <div id="pager"></div>
+    </section>
+  </main>
+
+  <dialog id="edit">
+    <form id="edit-form" method="dialog">
+      <h3>Modifier le contact</h3>
+      <p class="hint" id="edit-tel"></p>
+      <div class="grid">
+        <label>Nom<input name="nom" maxlength="100"></label>
+        <label>Statut
+          <select name="statut">
+            <option value="contact">À contacter</option>
+            <option value="membre">Membre AMCP</option>
+          </select>
+        </label>
+      </div>
+      <p class="error" id="edit-error" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-link-danger" id="edit-delete">Retirer de la liste</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="edit-cancel">Annuler</button>
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm">
+    <h3>Retirer ce contact ?</h3>
+    <p id="confirm-text"></p>
+    <div class="modal-actions">
+      <button class="btn" id="confirm-no">Annuler</button>
+      <button class="btn btn-danger" id="confirm-yes">Retirer</button>
+    </div>
+  </dialog>
+
+  <dialog id="import">
+    <form id="import-form" method="dialog">
+      <h3>Importer des contacts</h3>
+      <p class="hint">Fichier CSV avec une colonne <strong>Téléphone</strong>, et si possible <strong>Nom</strong>.
+        Les numéros déjà connus sont fusionnés, jamais en double. Un membre AMCP reste membre.</p>
+      <label>Fichier<input type="file" id="import-file" accept=".csv,text/csv" required></label>
+      <div class="grid">
+        <label>Ces personnes sont
+          <select id="import-statut">
+            <option value="contact">À contacter</option>
+            <option value="membre">Membres AMCP</option>
+          </select>
+        </label>
+      </div>
+      <p class="hint" id="import-preview"></p>
+      <p class="error" id="import-error" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="import-cancel">Fermer</button>
+        <button type="submit" class="btn btn-primary" id="import-go" disabled>Importer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/admin/nav.js"></script>
+  <script src="/admin/pagination.js"></script>
+  <script type="module" src="/admin/contacts.js"></script>
+</body>
+</html>

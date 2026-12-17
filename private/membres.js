@@ -12,6 +12,8 @@ const thisMonth = String(new Date().getMonth() + 1).padStart(2, '0');
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+const pager = creerPagination($('#pager'), () => render());
+
 async function load() {
   const res = await fetch(API);
   if (res.status === 401) return location.assign('/login');
@@ -23,10 +25,10 @@ function render() {
   const q = $('#search').value.trim().toLowerCase();
   const list = q ? items.filter((m) => Object.values(m).join(' ').toLowerCase().includes(q)) : items;
 
-  $('#rows').innerHTML = list.map((m) => `
+  $('#rows').innerHTML = pager.decouper(list).map((m) => `
     <tr>
-      <td>${esc(m.nom)}</td>
-      <td>${esc(m.prenom)}</td>
+      <td>${esc(m.nom) || '—'}</td>
+      <td>${esc(m.prenom) || '—'}</td>
       <td>${esc(m.email) || '—'}</td>
       <td>${esc(m.telephone) || '—'}</td>
       <td>${esc(m.adresse) || '—'}</td>
@@ -75,7 +77,10 @@ form.addEventListener('submit', async (e) => {
 
 $('#btn-add').onclick = () => openForm(null);
 $('#btn-cancel').onclick = () => modal.close();
-$('#search').oninput = render;
+$('#search').oninput = () => {
+  pager.revenirAuDebut();
+  render();
+};
 
 $('#rows').addEventListener('click', (e) => {
   const editId = e.target.dataset.edit;
@@ -83,7 +88,8 @@ $('#rows').addEventListener('click', (e) => {
   if (editId) openForm(items.find((m) => m.id == editId));
   if (delId) {
     toDelete = items.find((m) => m.id == delId);
-    $('#confirm-text').textContent = `Supprimer « ${toDelete.prenom} ${toDelete.nom} » ? Cette action est définitive.`;
+    const qui = `${toDelete.prenom ?? ''} ${toDelete.nom ?? ''}`.trim() || toDelete.telephone;
+    $('#confirm-text').textContent = `Supprimer « ${qui} » ? Cette action est définitive.`;
     confirmDlg.showModal();
   }
 });

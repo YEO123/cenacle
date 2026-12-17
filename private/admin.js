@@ -116,12 +116,14 @@ function renderStats() {
   barChart($('#chart-ages'), items.length ? ageRows : []);
 }
 
+const pager = creerPagination($('#pager'), () => renderTable());
+
 function renderTable() {
   const q = $('#search').value.trim().toLowerCase();
   const list = q
     ? items.filter((m) => [...Object.values(m), countryNames.of(m.pays)].join(' ').toLowerCase().includes(q))
     : items;
-  $('#rows').innerHTML = list.map((m) => `
+  $('#rows').innerHTML = pager.decouper(list).map((m) => `
     <tr>
       <td>${esc(fmtDateTime(m.created_at))}</td>
       <td>${esc(m.nom)}</td>
@@ -200,7 +202,10 @@ async function loadQr() {
   $('#qr-warning').hidden = !/\/\/(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(url);
 }
 
-$('#search').oninput = renderTable;
+$('#search').oninput = () => {
+  pager.revenirAuDebut();
+  renderTable();
+};
 
 $('#rows').addEventListener('click', (e) => {
   const id = e.target.dataset.del;

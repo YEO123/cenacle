@@ -16,6 +16,8 @@
     </div>
     <nav class="nav">
       <a href="/admin/" aria-current="page">Inscriptions</a>
+      <a href="/admin/contacts">Contacts</a>
+      <a href="/admin/messages">Messages</a>
       <a href="/admin/membres">Membres</a>
       <button class="btn btn-sm" id="logout">Déconnexion</button>
     </nav>
@@ -76,6 +78,7 @@
         </table>
         <p class="empty" id="empty" hidden>Aucune inscription pour le moment.</p>
       </div>
+      <div id="pager"></div>
     </section>
   </main>
 
@@ -91,6 +94,7 @@
   </dialog>
 
   <script src="/admin/nav.js"></script>
+  <script src="/admin/pagination.js"></script>
   <script src="/admin/admin.js"></script>
 </body>
 </html>

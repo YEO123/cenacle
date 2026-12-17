@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Messages — Cénacle</title>
+  <link rel="icon" href="/logo.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <img src="/logo.png" alt="Apostolat Missionnaire du Cénacle" class="logo">
+    <div class="brand">
+      <h1>Apostolat Missionnaire du Cénacle</h1>
+      <span class="subtitle">Messages</span>
+    </div>
+    <nav class="nav">
+      <a href="/admin/">Inscriptions</a>
+      <a href="/admin/contacts">Contacts</a>
+      <a href="/admin/messages" aria-current="page">Messages</a>
+      <a href="/admin/membres">Membres</a>
+      <button class="btn btn-sm" id="logout">Déconnexion</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <p class="sim-banner" id="sim-banner" hidden>
+      <strong>Mode simulation</strong> — tout fonctionne comme pour de vrai, mais aucun SMS n'est envoyé
+      et rien n'est facturé. Les envois réels seront activés une fois le compte Brevo branché.
+    </p>
+
+    <section class="msg-grid">
+      <article class="card msg-card">
+        <h2><span class="step">1</span> Destinataires</h2>
+        <p class="hint">Les SMS partent aux contacts de la page <a href="/admin/contacts">Contacts</a>.
+          Les inscriptions du formulaire n'en font pas partie.</p>
+        <fieldset class="filter">
+          <legend>Statut</legend>
+          <div class="checks" id="f-statuts"></div>
+        </fieldset>
+        <fieldset class="filter">
+          <legend>Pays</legend>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="f-france" checked><span>Numéros français (+33) uniquement</span></label>
+          </div>
+        </fieldset>
+        <p class="audience" id="audience" role="status"></p>
+      </article>
+
+      <article class="card msg-card">
+        <h2><span class="step">2</span> Message</h2>
+        <label for="texte" class="sr-only">Texte du SMS</label>
+        <textarea id="texte" rows="7" maxlength="1000"
+          placeholder="Ex. : Cénacle : notre prochaine veillée a lieu samedi 14 mars à 20h, église Saint-Paul de Rennes. Venez nombreux !"></textarea>
+        <p class="counter" id="counter"></p>
+        <div class="unicode-warning" id="unicode-warning" hidden>
+          <p id="unicode-text"></p>
+          <button type="button" class="btn btn-sm" id="to-gsm">Remplacer ces caractères</button>
+        </div>
+        <div class="phone-preview" aria-label="Aperçu sur un téléphone">
+          <span class="phone-sender" id="sender"></span>
+          <div class="bubble" id="bubble">Votre message apparaîtra ici.</div>
+          <span class="phone-stop">+ mention de désinscription « STOP » ajoutée automatiquement</span>
+        </div>
+      </article>
+    </section>
+
+    <section class="card msg-card send-card">
+      <h2><span class="step">3</span> Envoi</h2>
+      <p class="summary" id="summary"></p>
+      <p class="time-warning" id="time-warning" hidden></p>
+      <div class="send-row">
+        <div class="test-row">
+          <label>Envoyer d'abord un test à
+            <input type="tel" id="test-tel" placeholder="06 12 34 56 78" autocomplete="tel">
+          </label>
+          <button type="button" class="btn" id="send-test">Envoyer le test</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-send" id="send" disabled>Envoyer…</button>
+      </div>
+      <p class="status" id="status" role="status"></p>
+    </section>
+
+    <section class="card msg-history">
+      <div class="card-head">
+        <h2>Historique</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Message</th><th>Destinataires</th><th>Envoyés</th><th>Échecs</th><th>Coût estimé</th><th>Statut</th><th></th></tr>
+          </thead>
+          <tbody id="history"></tbody>
+        </table>
+        <p class="empty" id="history-empty" hidden>Aucun envoi pour le moment.</p>
+      </div>
+    </section>
+
+    <section class="card msg-card">
+      <h2>Numéros désinscrits (STOP)</h2>
+      <p class="hint">Ces numéros ne reçoivent plus aucun message. Ajoutez ici les personnes qui ont demandé à ne plus être contactées.</p>
+      <form class="stop-form" id="stop-form">
+        <input type="tel" id="stop-tel" placeholder="Numéro à désinscrire" aria-label="Numéro à désinscrire" required>
+        <button class="btn" type="submit">Désinscrire</button>
+      </form>
+      <p class="error" id="stop-error" hidden></p>
+      <ul class="stop-list" id="stop-list"></ul>
+    </section>
+  </main>
+
+  <dialog id="confirm-send">
+    <h3>Confirmer l'envoi</h3>
+    <p id="confirm-recap"></p>
+    <blockquote class="confirm-text" id="confirm-text"></blockquote>
+    <p class="time-warning" id="confirm-time" hidden></p>
+    <div class="modal-actions">
+      <button class="btn" id="confirm-cancel">Annuler</button>
+      <button class="btn btn-primary" id="confirm-go">Envoyer</button>
+    </div>
+  </dialog>
+
+  <dialog id="details">
+    <h3 id="details-title">Détail de l'envoi</h3>
+    <blockquote class="confirm-text" id="details-text"></blockquote>
+    <div class="table-wrap details-wrap">
+      <table>
+        <thead><tr><th>Nom</th><th>Téléphone</th><th>Statut</th></tr></thead>
+        <tbody id="details-rows"></tbody>
+      </table>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="details-close">Fermer</button>
+    </div>
+  </dialog>
+
+  <script src="/admin/nav.js"></script>
+  <script type="module" src="/admin/messages.js"></script>
+</body>
+</html>

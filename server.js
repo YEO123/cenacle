@@ -7,6 +7,8 @@ import { promisify } from 'node:util';
 import QRCode from 'qrcode';
 import { COUNTRY_CODES, DIAL_CODES, FRENCH_NUMBERING } from './public/pays.js';
 import { normalize, zoneOf } from './regions.js';
+import { setupContacts } from './contacts.js';
+import { setupMessages } from './messages.js';
 
 const PORT = process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || './data';
@@ -77,8 +79,10 @@ const FIELDS = ['nom', 'prenom', 'email', 'telephone', 'adresse', 'sexe', 'anniv
 function clean(body) {
   const data = {};
   for (const f of FIELDS) data[f] = (body?.[f] ?? '').toString().trim();
-  if (!data.nom || !data.prenom) return { error: 'Le nom et le prénom sont obligatoires.' };
-  if (!['F', 'M'].includes(data.sexe)) return { error: 'Le sexe doit être F ou M.' };
+  // Fiches complétées au fil de l'eau : un nom ou un téléphone suffit pour commencer
+  if (!data.nom && !data.prenom && !data.telephone) return { error: 'Indiquez au moins un nom ou un téléphone.' };
+  if (data.sexe === '') data.sexe = null;
+  else if (!['F', 'M'].includes(data.sexe)) return { error: 'Le sexe doit être F ou M.' };
   if (data.anniversaire && !/^\d{4}-\d{2}-\d{2}$/.test(data.anniversaire)) return { error: "Date d'anniversaire invalide." };
   return { data };
 }
@@ -208,7 +212,13 @@ app.use((req, res, next) => {
   });
   next();
 });
-app.use(express.json({ limit: '20kb' }));
+// Un import de contacts (un millier de lignes) dépasse la limite habituelle de 20 ko :
+// la limite large n'est accordée qu'à une session connectée.
+const jsonImport = express.json({ limit: '2mb' });
+const jsonNormal = express.json({ limit: '20kb' });
+app.use((req, res, next) =>
+  (req.path === '/api/contacts/import' && isLoggedIn(req) ? jsonImport : jsonNormal)(req, res, next)
+);
 
 app.get('/login', (req, res, next) => (isLoggedIn(req) ? res.redirect('/admin/') : next()));
 app.use(express.static('public', { extensions: ['html'] }));
@@ -348,6 +358,9 @@ app.delete('/api/membres/:id', (req, res) => {
   if (r.changes === 0) return res.status(404).json({ error: 'Introuvable' });
   res.status(204).end();
 });
+
+setupContacts(app, db, requireApi);
+setupMessages(app, db, requireApi);
 
 app.use((err, req, res, next) => {
   if (err.type === 'entity.parse.failed' || err.type === 'entity.too.large') {

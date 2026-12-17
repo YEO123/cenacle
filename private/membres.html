@@ -16,6 +16,8 @@
     </div>
     <nav class="nav">
       <a href="/admin/">Inscriptions</a>
+      <a href="/admin/contacts">Contacts</a>
+      <a href="/admin/messages">Messages</a>
       <a href="/admin/membres" aria-current="page">Membres</a>
       <button class="btn btn-sm" id="logout">Déconnexion</button>
     </nav>
@@ -50,6 +52,7 @@
         </table>
         <p class="empty" id="empty" hidden>Aucune donnée. Cliquez sur « Ajouter » pour commencer.</p>
       </div>
+      <div id="pager"></div>
     </section>
   </main>
 
@@ -59,13 +62,13 @@
       <h3 id="modal-title">Ajouter</h3>
       <input type="hidden" name="id">
       <div class="grid">
-        <label>Nom *<input name="nom" required></label>
-        <label>Prénom *<input name="prenom" required></label>
+        <label>Nom<input name="nom"></label>
+        <label>Prénom<input name="prenom"></label>
         <label>Email<input name="email" type="email"></label>
         <label>Téléphone<input name="telephone" type="tel"></label>
-        <label>Sexe *
-          <select name="sexe" required>
-            <option value="" disabled selected>Choisir…</option>
+        <label>Sexe
+          <select name="sexe">
+            <option value="">Non renseigné</option>
             <option value="F">F</option>
             <option value="M">M</option>
           </select>
@@ -92,6 +95,7 @@
   </dialog>
 
   <script src="/admin/nav.js"></script>
+  <script src="/admin/pagination.js"></script>
   <script src="/admin/membres.js"></script>
 </body>
 </html>
