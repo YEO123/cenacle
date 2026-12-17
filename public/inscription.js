@@ -1,4 +1,8 @@
 import { COUNTRY_CODES, DIAL_CODES } from '/pays.js';
+import { VERSETS } from '/versets.js';
+import { guillemets, partagerVerset, telechargerVerset } from '/partage-verset.js';
+
+let versetCourant = null;
 
 const $ = (s) => document.querySelector(s);
 const form = $('#form');
@@ -59,6 +63,10 @@ form.addEventListener('submit', async (e) => {
       body: JSON.stringify(data),
     });
     if (!res.ok) throw new Error((await res.json()).error);
+    const verset = VERSETS[Math.floor(Math.random() * VERSETS.length)];
+    versetCourant = verset;
+    $('#verse-text').textContent = guillemets(verset.texte);
+    $('#verse-ref').textContent = verset.reference;
     form.hidden = true;
     $('#thanks').hidden = false;
     scrollTo(0, 0);
@@ -66,4 +74,25 @@ form.addEventListener('submit', async (e) => {
     showError(err.message || 'Une erreur est survenue, merci de réessayer.');
     $('#submit').disabled = false;
   }
+});
+
+$('#verse-share').addEventListener('click', async (e) => {
+  if (!versetCourant) return;
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  $('#verse-status').textContent = await partagerVerset(versetCourant);
+  btn.disabled = false;
+});
+
+$('#verse-download').addEventListener('click', async (e) => {
+  if (!versetCourant) return;
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  try {
+    await telechargerVerset(versetCourant);
+    $('#verse-status').textContent = '';
+  } catch {
+    $('#verse-status').textContent = 'Impossible de créer l’image, merci de réessayer.';
+  }
+  btn.disabled = false;
 });

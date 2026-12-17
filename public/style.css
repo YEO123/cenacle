@@ -151,3 +151,11 @@ h1.welcome .welcome-main { font-size: clamp(27px, 8.2vw, 36px); font-style: norm
 .thanks p.blessing { margin-top: 20px; color: var(--primary); font-family: Georgia, serif; font-size: 20px; font-style: italic; }
 
 .actions a.btn { color: var(--text); text-decoration: none; }
+
+.bread { margin: 24px 0 4px; padding: 18px 18px 14px; border: 1px solid var(--gold); border-radius: 12px; background: #fdf9ee; text-align: center; }
+.bread figcaption { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--chart); }
+.bread blockquote { margin: 10px 0 8px; font-family: Georgia, serif; font-size: 17px; line-height: 1.5; color: var(--text); }
+.bread .verse-ref { margin: 0; font-size: 14px; font-weight: 600; color: var(--primary); }
+.verse-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+.verse-actions .btn { flex: 1 1 140px; padding: 11px 14px; font-size: 15px; }
+.verse-status { min-height: 1.2em; margin: 8px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
