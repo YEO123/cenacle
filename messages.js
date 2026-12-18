@@ -2,7 +2,7 @@
 // SMS_MODE=simulation : tout le parcours fonctionne mais aucun SMS ne part.
 // SMS_MODE=brevo (+ BREVO_API_KEY) : envoi réel via l'API Brevo.
 
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { STATUTS, listerContacts } from './contacts.js';
 import { MAX_SMS, infosSms, normaliserTelephone } from './private/sms.js';
 
@@ -65,6 +65,34 @@ const PRIX_FRANCE = Number(process.env.SMS_PRIX_FRANCE) || 0.05;
 const PRIX_ETRANGER = Number(process.env.SMS_PRIX_ETRANGER) || 0.1;
 const SMS_PAR_SECONDE = Number(process.env.SMS_PAR_SECONDE) || 10;
 const MAX_TEXTE = 1000;
+
+// Mot de passe d'envoi : distinct de celui de l'admin, demandé avant chaque envoi groupé.
+// Obligatoire en mode réel ; en simulation, demandé seulement s'il est défini.
+const sha256 = (v) => createHash('sha256').update(String(v)).digest();
+let MDP_ENVOI = process.env.SMS_MOT_DE_PASSE || '';
+if (MDP_ENVOI && (MDP_ENVOI.length < 8 || MDP_ENVOI === process.env.ADMIN_PASSWORD)) {
+  console.warn("SMS_MOT_DE_PASSE refusé : 8 caractères minimum et différent d'ADMIN_PASSWORD. Envois groupés bloqués.");
+  MDP_ENVOI = null; // null = configuré mais invalide : on bloque
+}
+const MDP_REQUIS = MDP_ENVOI !== '' || MODE !== 'simulation';
+const echecsMdp = new Map(); // ip -> { n, jusqua }
+const MAX_ECHECS = 5;
+const BLOCAGE_MS = 15 * 60 * 1000;
+
+// Renvoie null si l'envoi est autorisé, sinon [statut HTTP, message]
+function verifierMdpEnvoi(ip, saisi) {
+  if (!MDP_REQUIS) return null;
+  if (!MDP_ENVOI) return [503, "Envoi groupé bloqué : le mot de passe d'envoi (SMS_MOT_DE_PASSE) est absent ou invalide sur le serveur (voir .env)."];
+  const e = echecsMdp.get(ip);
+  if (e && e.n >= MAX_ECHECS && e.jusqua > Date.now()) return [429, 'Trop d’essais. Réessayez dans 15 minutes.'];
+  if (timingSafeEqual(sha256(saisi ?? ''), sha256(MDP_ENVOI))) {
+    echecsMdp.delete(ip);
+    return null;
+  }
+  const n = (e && e.jusqua > Date.now() ? e.n : 0) + 1;
+  echecsMdp.set(ip, { n, jusqua: Date.now() + BLOCAGE_MS });
+  return [403, n >= MAX_ECHECS ? 'Mot de passe d’envoi incorrect. Trop d’essais : réessayez dans 15 minutes.' : `Mot de passe d’envoi incorrect (${MAX_ECHECS - n} essai${MAX_ECHECS - n > 1 ? 's' : ''} restant${MAX_ECHECS - n > 1 ? 's' : ''}).`];
+}
 
 function nettoyerFiltres(brut) {
   const liste = (v) => (Array.isArray(v) ? v.map(String).slice(0, 100) : []);
@@ -205,6 +233,7 @@ export function setupMessages(app, db, requireApi) {
       mode: MODE,
       fournisseur: fournisseur.nom,
       expediteur: EXPEDITEUR,
+      motDePasseRequis: MDP_REQUIS,
       prix: { france: PRIX_FRANCE, etranger: PRIX_ETRANGER },
       total: contacts.length,
       statuts: compter(contacts.map((c) => c.statut)).map((s) => ({
@@ -241,6 +270,8 @@ export function setupMessages(app, db, requireApi) {
     if (error) return res.status(400).json({ error });
     const cle = String(req.body?.cle ?? '');
     if (!/^[\w-]{8,64}$/.test(cle)) return res.status(400).json({ error: 'Requête invalide' });
+    const refus = verifierMdpEnvoi(req.ip, req.body?.motDePasse);
+    if (refus) return res.status(refus[0]).json({ error: refus[1] });
     // Double clic ou renvoi du formulaire : on ne crée pas une deuxième campagne
     const existante = db.prepare('SELECT id FROM campagnes WHERE cle = ?').get(cle);
     if (existante) return res.json({ id: existante.id });

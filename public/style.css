@@ -241,3 +241,7 @@ td.tel { font-variant-numeric: tabular-nums; }
 label.pager-size { flex-direction: row; align-items: center; gap: 8px; }
 label.pager-size select { padding: 5px 8px; }
 @media (max-width: 560px) { .pager { justify-content: center; } .pager-info { width: 100%; text-align: center; } }
+
+/* Mot de passe d'envoi dans la confirmation */
+label.confirm-mdp { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; font-weight: 600; }
+label.confirm-mdp input { padding: 10px 12px; border: 1px solid var(--border, #d9c9b4); border-radius: 10px; font: inherit; }

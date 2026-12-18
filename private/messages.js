@@ -22,7 +22,7 @@ async function api(url, options = {}) {
     throw new Error('Connexion requise');
   }
   const data = res.status === 204 ? null : await res.json();
-  if (!res.ok) throw new Error(data?.error || 'Erreur serveur');
+  if (!res.ok) throw Object.assign(new Error(data?.error || 'Erreur serveur'), { statut: res.status });
   return data;
 }
 
@@ -287,15 +287,30 @@ $('#send').addEventListener('click', async () => {
   $('#confirm-time').hidden = !horaire;
   $('#confirm-time').textContent = horaire;
   $('#confirm-go').textContent = `Envoyer à ${n} personne${n > 1 ? 's' : ''}`;
+  $('#confirm-mdp-label').hidden = !infos.motDePasseRequis;
+  $('#confirm-mdp').value = '';
+  $('#confirm-error').hidden = true;
   $('#confirm-send').showModal();
+  if (infos.motDePasseRequis) $('#confirm-mdp').focus();
 });
 
 $('#confirm-cancel').addEventListener('click', () => $('#confirm-send').close());
+// Le mot de passe ne reste jamais dans la page après fermeture
+$('#confirm-send').addEventListener('close', () => { $('#confirm-mdp').value = ''; });
+$('#confirm-mdp').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); $('#confirm-go').click(); }
+});
 $('#details-close').addEventListener('click', () => $('#details').close());
 
 $('#confirm-go').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
+  if (infos.motDePasseRequis && !$('#confirm-mdp').value) {
+    $('#confirm-error').textContent = 'Saisissez le mot de passe d’envoi.';
+    $('#confirm-error').hidden = false;
+    return;
+  }
   btn.disabled = true;
+  $('#confirm-error').hidden = true;
   cleEnvoi ??= crypto.randomUUID();
   try {
     await api('/api/messages/campagnes', {
@@ -305,6 +320,7 @@ $('#confirm-go').addEventListener('click', async (e) => {
         filtres: filtres(),
         attendus: apercu.destinataires,
         cle: cleEnvoi,
+        motDePasse: $('#confirm-mdp').value,
       }),
     });
     $('#confirm-send').close();
@@ -313,9 +329,17 @@ $('#confirm-go').addEventListener('click', async (e) => {
     $('#texte').dispatchEvent(new Event('input'));
     chargerHistorique();
   } catch (err) {
-    $('#confirm-send').close();
-    statut(err.message, true);
-    rafraichirApercu();
+    if (err.statut === 403 || err.statut === 429 || err.statut === 503) {
+      // Mot de passe refusé : on reste dans la fenêtre pour réessayer
+      $('#confirm-error').textContent = err.message;
+      $('#confirm-error').hidden = false;
+      $('#confirm-mdp').value = '';
+      $('#confirm-mdp').focus();
+    } else {
+      $('#confirm-send').close();
+      statut(err.message, true);
+      rafraichirApercu();
+    }
   }
   btn.disabled = false;
 });
