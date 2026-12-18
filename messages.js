@@ -1,13 +1,15 @@
 // Envoi de SMS en masse aux contacts (page Contacts). Les inscriptions du formulaire n'en font pas partie.
-// Pour l'instant seul le mode « simulation » existe : tout le parcours fonctionne
-// (ciblage, historique, statuts), mais aucun SMS ne part réellement.
-// Brevo se branchera en ajoutant un fournisseur dans FOURNISSEURS.
+// SMS_MODE=simulation : tout le parcours fonctionne mais aucun SMS ne part.
+// SMS_MODE=brevo (+ BREVO_API_KEY) : envoi réel via l'API Brevo.
 
 import { randomUUID } from 'node:crypto';
 import { STATUTS, listerContacts } from './contacts.js';
 import { MAX_SMS, infosSms, normaliserTelephone } from './private/sms.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Erreur qui rend inutile la suite de la file (clé refusée, crédits épuisés…)
+class ErreurBloquante extends Error {}
 
 const FOURNISSEURS = {
   simulation: {
@@ -17,9 +19,46 @@ const FOURNISSEURS = {
       return { id: `sim-${randomUUID().slice(0, 8)}` };
     },
   },
+  brevo: {
+    nom: 'Brevo',
+    async envoyer({ telephone, texte, expediteur }) {
+      // SMS de type marketing : mention de désinscription obligatoire, Brevo remplace [STOP_CODE] par son numéro
+      const content = `${texte}\nSTOP au [STOP_CODE]`;
+      let res;
+      try {
+        res = await fetch('https://api.brevo.com/v3/transactionalSMS/send', {
+          method: 'POST',
+          headers: { 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify({
+            sender: expediteur,
+            recipient: telephone.replace(/^\+/, ''),
+            content,
+            type: 'marketing',
+            tag: 'cenacle',
+            unicodeEnabled: infosSms(texte).unicode,
+          }),
+          signal: AbortSignal.timeout(15000),
+        });
+      } catch (err) {
+        throw new Error(`Brevo injoignable : ${err?.message ?? err}`);
+      }
+      const corps = await res.json().catch(() => ({}));
+      if (res.ok) return { id: corps.messageId };
+      const message = `Brevo ${res.status} : ${corps.message || corps.code || 'erreur inconnue'}`;
+      const code = String(corps.code ?? '') + ' ' + String(corps.message ?? '');
+      if (res.status === 401 || res.status === 403 || /credit|unauthori|authentication|not_enough/i.test(code)) {
+        throw new ErreurBloquante(message);
+      }
+      throw new Error(message);
+    },
+  },
 };
 
-const MODE = Object.hasOwn(FOURNISSEURS, process.env.SMS_MODE) ? process.env.SMS_MODE : 'simulation';
+let MODE = Object.hasOwn(FOURNISSEURS, process.env.SMS_MODE) ? process.env.SMS_MODE : 'simulation';
+if (MODE === 'brevo' && !process.env.BREVO_API_KEY) {
+  console.warn('SMS_MODE=brevo mais BREVO_API_KEY est vide : retour au mode simulation.');
+  MODE = 'simulation';
+}
 const fournisseur = FOURNISSEURS[MODE];
 const EXPEDITEUR = (process.env.SMS_EXPEDITEUR || 'CENACLE').slice(0, 11);
 const PRIX_FRANCE = Number(process.env.SMS_PRIX_FRANCE) || 0.05;
@@ -107,6 +146,7 @@ export function setupMessages(app, db, requireApi) {
     WHERE e.statut = 'en_attente' ORDER BY e.id LIMIT 1`);
   const marquerEnvoye = db.prepare("UPDATE envois SET statut = 'envoye', fournisseur_id = ?, envoye_at = datetime('now') WHERE id = ?");
   const marquerEchec = db.prepare("UPDATE envois SET statut = 'echec', erreur = ? WHERE id = ?");
+  const echouerReste = db.prepare("UPDATE envois SET statut = 'echec', erreur = ? WHERE campagne_id = ? AND statut = 'en_attente'");
   const terminer = db.prepare(`
     UPDATE campagnes SET statut = 'terminee', terminee_at = datetime('now')
     WHERE id = ? AND NOT EXISTS (SELECT 1 FROM envois WHERE campagne_id = ? AND statut = 'en_attente')`);
@@ -120,7 +160,10 @@ export function setupMessages(app, db, requireApi) {
           const r = await fournisseur.envoyer({ telephone: e.telephone, texte: e.texte, expediteur: EXPEDITEUR });
           marquerEnvoye.run(String(r.id ?? ''), e.id);
         } catch (err) {
-          marquerEchec.run(String(err?.message ?? err).slice(0, 300), e.id);
+          const message = String(err?.message ?? err).slice(0, 300);
+          marquerEchec.run(message, e.id);
+          // Clé refusée ou crédits épuisés : inutile d'insister sur le reste de la campagne
+          if (err instanceof ErreurBloquante) echouerReste.run(message, e.campagne_id);
         }
         terminer.run(e.campagne_id, e.campagne_id);
         await sleep(1000 / SMS_PAR_SECONDE);
