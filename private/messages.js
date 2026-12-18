@@ -36,6 +36,13 @@ function filtres() {
   };
 }
 
+// Nombre de numéros français parmi les statuts cochés
+function majNombreFrance() {
+  const coches = filtres().statuts;
+  const n = (infos?.statuts ?? []).filter((s) => coches.includes(s.valeur)).reduce((t, s) => t + (s.france ?? 0), 0);
+  $('#nb-france').textContent = `(${n})`;
+}
+
 function cases(container, items, libelle, cochees = []) {
   container.replaceChildren();
   if (!items.length) {
@@ -246,6 +253,7 @@ $('#to-gsm').addEventListener('click', () => {
 for (const sel of ['#f-statuts', '#f-france']) {
   $(sel).addEventListener('input', () => {
     cleEnvoi = null;
+    majNombreFrance();
     planifierApercu();
   });
 }
@@ -338,6 +346,7 @@ async function init() {
   const statuts = params.getAll('statut');
   cases($('#f-statuts'), infos.statuts, (v) => STATUTS_CONTACT[v] ?? v, statuts.length ? statuts : ['contact']);
   if (params.get('france') === '0') $('#f-france').checked = false;
+  majNombreFrance();
   const horaire = avertissementHoraire();
   $('#time-warning').hidden = !horaire;
   $('#time-warning').textContent = horaire;

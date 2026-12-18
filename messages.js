@@ -164,7 +164,10 @@ export function setupMessages(app, db, requireApi) {
       expediteur: EXPEDITEUR,
       prix: { france: PRIX_FRANCE, etranger: PRIX_ETRANGER },
       total: contacts.length,
-      statuts: compter(contacts.map((c) => c.statut)),
+      statuts: compter(contacts.map((c) => c.statut)).map((s) => ({
+        ...s,
+        france: contacts.filter((c) => c.statut === s.valeur && c.telephone.startsWith('+33')).length,
+      })),
     });
   });
 
